@@ -1,9 +1,9 @@
 local manifest = {
   id = 'chat-jump-send',
   name = 'Jump and Send',
-  version = '3.2',
+  version = '3.3',
   author = 'Atlas',
-  description = 'One jump key for browsing and chat. In Chrome, SandFly plus J jumps past the toolbar into the web page content. In Muse, Gemini, ChatGPT, Google Messages and Facebook Messenger, SandFly plus J jumps between the message box and the most recent message, and SandFly plus Enter sends. On the Messenger home screen, J jumps straight to your most recent chat. Google Messages on a tablet (paired web view) gets a three-stop cycle. In YouTube, J jumps past the toolbar and filter chips straight to the first video. Send does nothing in Chrome or YouTube. In Telegram, SandFly plus J jumps between the message box and the most recent message (or into the topics or chat list), plain Up and Down step within the list you are in and nowhere else, and SandFly plus Enter sends.',
+  description = 'One jump key for browsing and chat. In Chrome, SandFly plus J jumps past the toolbar into the web page content. In Muse, Gemini, ChatGPT, Google Messages and Facebook Messenger, SandFly plus J jumps between the message box and the most recent message, and SandFly plus Enter sends. On the Messenger home screen, J jumps straight to your most recent chat. Google Messages on a tablet (paired web view) gets a three-stop cycle. In YouTube, J jumps past the toolbar and filter chips straight to the first video. Send does nothing in Chrome or YouTube. In Telegram, SandFly plus J jumps between the message box and the most recent message (or into the topics or chat list), plain Up and Down step within the list you are in and nowhere else, and SandFly plus Enter sends. In BareGram, SandFly plus J jumps between the message box and the most recent message, and SandFly plus Enter sends.',
   minApiVersion = 2,
   testedApiVersion = 3,
   apps = {
@@ -16,6 +16,7 @@ local manifest = {
     'com.facebook.orca',
     'com.google.android.youtube',
     'org.telegram.messenger',
+    'net.powerhouseapps.baregram',
   },
   permissions = { 'screen', 'actions', 'input', 'speech' },
   commands = {
@@ -963,6 +964,94 @@ local function tgSend()
   end
 end
 
+-- ---------- BareGram (net.powerhouseapps.baregram) ----------
+-- Screen tree, December 11, 2026 (ConversationActivity): BACK and
+-- OPTIONS buttons and the chat title over a ListView of message rows
+-- (clickable LinearLayouts, each described with sender, text, and
+-- time, carrying Reply/Delete/Forward/React actions), then the
+-- compose row: Most recent, Attach, the message box (hint and
+-- description both exactly "Message"), Voice, and a Send button
+-- whose text is exactly "Send". The box is identified strictly, by
+-- that hint or description, the way Telegram's is, so a search field
+-- elsewhere in the app can never impersonate it. With the box empty
+-- its text reads as the hint, "Message", so that counts as empty
+-- here too, the way Gemini's "Ask Gemini" does.
+
+local function bgMessageBox()
+  local edits = sf.screen.findAll({ editable = true }, 20)
+  for _, e in ipairs(edits) do
+    if e.hint == 'Message' or e.contentDescription == 'Message' then
+      return e
+    end
+  end
+  return nil
+end
+
+local function bgLastMessage()
+  local lists = sf.screen.findAll({ className = 'ListView' }, 10) or {}
+  local best, bestBottom = nil, -1
+  for _, l in ipairs(lists) do
+    local kids = l:children() or {}
+    for _, k in ipairs(kids) do
+      local d = k.contentDescription or ''
+      if k.clickable and d ~= '' and k.bounds ~= nil
+        and k.bounds.bottom >= bestBottom then
+        best, bestBottom = k, k.bounds.bottom
+      end
+    end
+  end
+  return best
+end
+
+local function bgJump()
+  local edit = bgMessageBox()
+  if edit == nil then
+    sf.speak('No message box found')
+    return
+  end
+  local foc = sf.screen.focused()
+  if foc ~= nil and isInside(foc, edit) then
+    local msg = bgLastMessage()
+    if msg ~= nil then
+      msg:focus()
+    else
+      sf.speak('No messages found')
+    end
+  else
+    focusEdit(edit)
+  end
+end
+
+local function bgSend()
+  local edit = bgMessageBox()
+  if edit == nil then
+    sf.speak('Not in a chat')
+    return
+  end
+  local t = edit.text or ''
+  if t == '' or t == 'Message' or t:match('^%s*$') ~= nil then
+    sf.speak('Nothing to send')
+    return
+  end
+  local btn = nil
+  local buttons = sf.screen.findAll({ className = 'Button' }, 50) or {}
+  for _, b in ipairs(buttons) do
+    if b.text == 'Send' then
+      btn = b
+      break
+    end
+  end
+  if btn ~= nil then
+    if btn.enabled == false then
+      sf.speak('Nothing to send')
+    else
+      btn:click()
+    end
+  else
+    sf.speak('No send button found')
+  end
+end
+
 -- ---------- commands ----------
 
 sf.onCommand('jump', function(event)
@@ -985,6 +1074,11 @@ sf.onCommand('jump', function(event)
 
   if pkg == 'org.telegram.messenger' then
     tgJump()
+    return
+  end
+
+  if pkg == 'net.powerhouseapps.baregram' then
+    bgJump()
     return
   end
 
@@ -1061,6 +1155,11 @@ sf.onCommand('send', function(event)
 
   if pkg == 'org.telegram.messenger' then
     tgSend()
+    return
+  end
+
+  if pkg == 'net.powerhouseapps.baregram' then
+    bgSend()
     return
   end
 
