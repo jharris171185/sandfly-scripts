@@ -1,6 +1,6 @@
-# Jump and Send — v3.2
+# Jump and Send — v3.3
 
-**Status: in daily use; coverage varies by app — read the notes. Telegram was device-tested on November 12, 2026, and 3.2 fixes the chat list failure that test found.**
+**Status: in daily use; coverage varies by app — read the notes. Telegram was device-tested on November 12, 2026, and 3.2 fixes the chat list failure that test found. BareGram support is new in 3.3 and was device-tested on December 11, 2026.**
 
 One jump key for browsing and chat. SandFly+J jumps past toolbars to the content in Chrome and YouTube; in Muse, Gemini, ChatGPT, Google Messages, and Facebook Messenger it jumps between the message box and the most recent message, and SandFly+Enter sends. On the Messenger home screen, J jumps straight to your most recent chat. Google Messages on a tablet (paired web view) gets a three-stop cycle. Send does nothing in Chrome or YouTube.
 
@@ -10,6 +10,12 @@ Telegram works the way the Thunderbird script does: focus only lands on real con
 - Plain Up and Down step within the list you are in — messages, topics, or chats — and nowhere else. Empty rows, reply quotes, banners, and floating buttons are never stops. At either end the script says First or Last instead of letting focus wander off.
 - The arrows are bound only while Telegram is in front and are given back the moment you leave it, so every other app keeps SandFly's normal arrow behaviour. SandFly+N and SandFly+P step too.
 - Enter opens the focused chat or topic (SandFly's own keymap does that). SandFly+Enter sends, and only ever clicks the button named exactly Send; with an empty box it says Nothing to send.
+
+BareGram (new in 3.3, from the December 11, 2026 screen tree):
+
+- SandFly+J jumps between the message box and the most recent message in the open conversation. The box is identified strictly, by its exact "Message" hint, so a search field elsewhere in the app is never mistaken for it.
+- SandFly+Enter sends, and only ever clicks the button named exactly Send; with an empty box it says Nothing to send.
+- J lands on the newest message on screen; if you have scrolled up through history, BareGram's own Most recent button is still the way back to the true end.
 
 Known notes, honestly:
 
